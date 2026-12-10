@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Trend System - Binance Baixo Preço</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 1.5rem; }
+        header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            padding: 1.5rem 0;
+            border-bottom: 1px solid #334155;
+        }
+        h1 { font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem; background: linear-gradient(to right, #3b82f6, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .subtitle { color: #94a3b8; font-size: 0.95rem; }
+        .controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+        .btn-primary { background: #3b82f6; color: white; }
+        .btn-primary:hover { background: #2563eb; transform: translateY(-1px); }
+        .btn-secondary { background: #475569; color: white; }
+        .btn-secondary:hover { background: #334155; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .price-filter {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.5rem;
+            padding: 0.5rem 1rem;
+        }
+        .price-filter label { color: #94a3b8; font-size: 0.85rem; }
+        .price-filter input {
+            background: transparent;
+            border: 1px solid #475569;
+            color: #e2e8f0;
+            padding: 0.4rem;
+            border-radius: 0.25rem;
+            width: 80px;
+            font-size: 0.9rem;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .stat-card {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid #334155;
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            text-align: center;
+        }
+        .stat-value { font-size: 1.75rem; font-weight: 700; color: #3b82f6; }
+        .stat-label { color: #94a3b8; font-size: 0.85rem; margin-top: 0.4rem; }
+        .table-container {
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid #334155;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            background: #1e293b;
+            color: #94a3b8;
+            text-align: left;
+            padding: 0.875rem 1rem;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid #334155;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        td { padding: 0.875rem 1rem; border-bottom: 1px solid #334155; font-size: 0.875rem; }
+        tr:hover { background: rgba(59, 130, 246, 0.05); }
+        tr:last-child td { border-bottom: none; }
+        .symbol-cell { font-weight: 700; color: #f1f5f9; font-size: 1rem; font-family: 'JetBrains Mono', monospace; }
+        .price-cell { font-family: 'JetBrains Mono', monospace; color: #22d3ee; font-size: 0.9rem; }
+        .change { font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+        .change-positive { color: #22c55e; }
+        .change-negative { color: #ef4444; }
+        .signal-badge {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+        .signal-compra { background: rgba(34, 197, 94, 0.2); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); }
+        .signal-venda { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .signal-neutro { background: rgba(100, 116, 139, 0.2); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.3); }
+        .source-badge {
+            font-size: 0.65rem;
+            padding: 0.1rem 0.4rem;
+            border-radius: 0.2rem;
+            background: #334155;
+            color: #cbd5e1;
+        }
+        .volume-cell { font-family: 'JetBrains Mono', monospace; color: #94a3b8; font-size: 0.8rem; }
+        .rsi-cell { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+        .rsi-oversold { color: #22c55e; font-weight: 600; }
+        .rsi-overbought { color: #ef4444; font-weight: 600; }
+        .rsi-neutral { color: #94a3b8; font-weight: 600; }
+        .osc-cell { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+        .hype-badge {
+            display: inline-block; padding: 0.15rem 0.5rem; border-radius: 0.4rem;
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.02em; border: 1px solid;
+        }
+        .hype-inicial { background: rgba(59, 130, 246, 0.2); color: #3b82f6; border-color: rgba(59, 130, 246, 0.3); }
+        .hype-hype { background: rgba(245, 158, 11, 0.2); color: #f59e0b; border-color: rgba(245, 158, 11, 0.3); }
+        .hype-avancado { background: rgba(234, 88, 12, 0.2); color: #eab308; border-color: rgba(234, 88, 12, 0.3); }
+        .hype-exaustao, .hype-correcao { background: rgba(239, 68, 68, 0.2); color: #ef4444; border-color: rgba(239, 68, 68, 0.3); }
+        .hype-neutro { background: rgba(100, 116, 139, 0.2); color: #94a3b8; border-color: rgba(100, 116, 139, 0.3); }
+        .hype-warn { color: #f59e0b; font-weight: 700; font-size: 0.75rem; margin-left: 0.3rem; }
+        .trending-badge {
+            display: inline-block; padding: 0.1rem 0.45rem; border-radius: 0.4rem;
+            font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.02em; border: 1px solid;
+            background: rgba(139, 92, 246, 0.2); color: #8b5cf6; border-color: rgba(139, 92, 246, 0.3);
+            margin-left: 0.3rem;
+        }
+        .reasons {
+            font-size: 0.75rem;
+            color: #cbd5e1;
+            line-height: 1.3;
+            max-width: 280px;
+        }
+        .reasons li { margin-bottom: 0.25rem; list-style: none; padding-left: 0.5rem; border-left: 2px solid #334155; margin-left: 0.25rem; }
+        .reasons li::before { content: "▹"; color: #3b82f6; font-weight: 700; margin-right: 0.4rem; }
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #94a3b8;
+        }
+        .spinner {
+            width: 40px; height: 40px; border: 4px solid #334155; border-top: 4px solid #3b82f6;
+            border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 1rem;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .empty {
+            text-align: center;
+            padding: 3rem;
+            color: #94a3b8;
+        }
+        .footer {
+            margin-top: 2rem;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.85rem;
+            border-top: 1px solid #334155;
+            padding-top: 1rem;
+        }
+        .alert {
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1.5rem;
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            color: #93c5fd;
+            font-size: 0.9rem;
+        }
+        .last-update {
+            text-align: right;
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-bottom: 1rem;
+        }
+        .signal-strength {
+            font-size: 0.7rem;
+            font-weight: 700;
+            opacity: 0.8;
+            margin-left: 0.4rem;
+        }
+
+        /* Modal popup central */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 1rem;
+            width: 90%;
+            max-width: 700px;
+            max-height: 85vh;
+            overflow: auto;
+            box-shadow: 0 20px 40px -10px rgba(0,0,0,0.6);
+        }
+        .modal-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid #334155;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .modal-title {
+            font-size: 1.1rem; font-weight: 700; color: #f1f5f9;
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        .modal-close {
+            background: transparent; border: none; color: #94a3b8;
+            font-size: 1.5rem; cursor: pointer; line-height: 1;
+        }
+        .modal-close:hover { color: #f1f5f9; }
+        .modal-body { padding: 1rem 1.25rem; }
+        .trending-list { display: flex; flex-direction: column; gap: 0.5rem; }
+        .trending-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.75rem 1rem; border: 1px solid #334155;
+            border-radius: 0.5rem; background: rgba(15, 23, 42, 0.4);
+        }
+        .trending-item:last-child { border-bottom: none; }
+        .trending-info .sym { font-weight: 700; color: #f1f5f9; font-size: 0.95rem; }
+        .trending-info .meta { font-size: 0.8rem; color: #94a3b8; }
+        .trending-data { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; }
+        .trending-empty { text-align: center; padding: 2rem; color: #94a3b8; }
+        .trending-chip {
+            display: inline-block; font-size: 0.7rem; font-weight: 700;
+            padding: 0.1rem 0.45rem; border-radius: 0.4rem;
+            background: rgba(139, 92, 246, 0.2); color: #8b5cf6;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+        .hype-chip {
+            font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem;
+            border-radius: 0.4rem; border: 1px solid;
+            margin-left: 0.4rem;
+        }
+        .hype-HYPE { background: rgba(245, 158, 11, 0.2); color: #f59e0b; border-color: rgba(245, 158, 11, 0.3); }
+        .hype-INICIAL { background: rgba(59, 130, 246, 0.2); color: #3b82f6; border-color: rgba(59, 130, 246, 0.3); }
+        .hype-HYPE AVANÇADO, .hype-HYPE-AVANÇADO { background: rgba(234, 88, 12, 0.2); color: #eab308; border-color: rgba(234, 88, 12, 0.3); }
+        .hype-EXAUSTÃO, .hype-EXAUSTAO { background: rgba(239, 68, 68, 0.2); color: #ef4444; border-color: rgba(239, 68, 68, 0.3); }
+        .hype-CORREÇÃO, .hype-CORRECAO { background: rgba(239, 68, 68, 0.2); color: #ef4444; border-color: rgba(239, 68, 68, 0.3); }
+        .hype-NEUTRO { background: rgba(100, 116, 139, 0.2); color: #94a3b8; border-color: rgba(100, 116, 139, 0.3); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📈 Crypto Trend System</h1>
+            <p class="subtitle">Binance · Foco em criptos de baixo preço · Indicadores de compra/venda em tempo real</p>
+        </header>
+
+        <div class="alert" id="infoAlert">
+            <strong>ℹ️ Sistema ativo.</strong> Dados da Binance API. Análise de RSI, momentum, volume e sinal de compra/venda por moeda.
+        </div>
+
+        <div class="controls">
+            <div class="price-filter">
+                <label>Máx. preço (USD):</label>
+                <input type="number" id="maxPrice" value="5" step="0.01" min="0">
+                <button class="btn btn-secondary" onclick="applyFilter()">Aplicar filtro</button>
+            </div>
+            <div class="price-filter" style="margin-left: 1rem;">
+                <label>Ordenar por:</label>
+                <select id="sortOrder" onchange="applyFilter()">
+                    <option value="strength">Força do sinal (compra/venda mais forte)</option>
+                    <option value="change_24h">Variação 24h (maiores primeiro)</option>
+                    <option value="volume">Volume 24h (maiores primeiro)</option>
+                    <option value="price">Preço (menores primeiro)</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="loadData()">🔄 Atualizar Agora</button>
+            <button class="btn btn-secondary" id="trendBtn" onclick="openTrendingModal()">🔔 Ver em Trending</button>
+            <button class="btn btn-secondary" id="bgBtn" onclick="toggleBackground()">⏸️ Automático (60s)</button>
+            <a href="/portfolio" class="btn btn-secondary" style="margin-left: 0.5rem;">💼 Minha Carteira</a>
+        </div>
+
+        <div class="stats" id="stats">
+            <!-- Estatísticas via JS -->
+        </div>
+
+        <div class="last-update" id="lastUpdate">Atualizando dados...</div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Moeda</th>
+                        <th>Preço (USD)</th>
+                        <th>24h</th>
+                        <th>1h</th>
+                        <th>Oscilação</th>
+                        <th>Volume 24h</th>
+                        <th>RSI</th>
+                        <th>Sinal</th>
+                        <th>Estágio / Hype</th>
+                        <th>Motivos do sinal</th>
+                        <th>Fonte</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Linhas via JS -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="footer">
+            <p><strong>Crypto Trend System v2.0</strong> - Dados da Binance API (pública, gratuita). Para fins educacionais. Não é recomendação de investimento financeiro.</p>
+            <p>Sinal baseado em: RSI, variação de preço 1h/24h, volume e momentum de curto prazo.</p>
+        </div>
+    </div>
+
+    <script>
+        let backgroundActive = false;
+        let updateInterval = null;
+        let currentMaxPrice = 5.0;
+        let currentSort = "strength";
+
+        async function loadData() {
+            const btn = document.querySelector('button[onclick="loadData()"]');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '⏳ Carregando...';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch(`/api/data?max_price=${currentMaxPrice}&force=true&sort=${currentSort}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    renderStats(result);
+                    renderTable(result.coins);
+                    document.getElementById('lastUpdate').textContent = 
+                        `Última atualização: ${new Date(result.updated_at).toLocaleString('pt-BR')}`;
+                    document.getElementById('infoAlert').innerHTML = 
+                        `<strong>✓ ${result.total} criptos analisadas</strong> (máx. $${result.max_price_filter}) | 
+                         Fonte: Binance API | Atualizado a cada 60s`;
+                } else {
+                    showError(result.error || 'Erro ao carregar dados');
+                }
+            } catch (err) {
+                showError('Erro de conexão: ' + err.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        function applyFilter() {
+            const input = document.getElementById('maxPrice');
+            currentMaxPrice = parseFloat(input.value) || 5.0;
+            const sortSelect = document.getElementById('sortOrder');
+            if (sortSelect) currentSort = sortSelect.value;
+            loadData();
+        }
+
+        // Enter no input também aplica filtro
+        document.getElementById('maxPrice').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') applyFilter();
+        });
+
+        function renderStats(result) {
+            const stats = document.getElementById('stats');
+            const coins = result.coins || [];
+            const compraCount = coins.filter(c => c.signal === 'COMPRA').length;
+            const vendaCount = coins.filter(c => c.signal === 'VENDA').length;
+            const neutroCount = coins.filter(c => c.signal === 'NEUTRO').length;
+
+            stats.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${coins.length}</div>
+                    <div class="stat-label">Criptos analisadas</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" style="color: #22c55e">${compraCount}</div>
+                    <div class="stat-label">Sinal de COMPRA</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" style="color: #ef4444">${vendaCount}</div>
+                    <div class="stat-label">Sinal de VENDA</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" style="color: #94a3b8">${neutroCount}</div>
+                    <div class="stat-label">NEUTRO / Observar</div>
+                </div>
+            `;
+        }
+
+        function renderTable(coins) {
+            const tbody = document.getElementById('tableBody');
+            
+            if (!coins || coins.length === 0) {
+                tbody.innerHTML = `
+                    <tr><td colspan="11" class="empty">Nenhuma cripto encontrada com esses filtros. Tente aumentar o preço máximo.</td></tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = coins.map(item => {
+                const change24h = item.change_24h_pct || 0;
+                const change1h = item.change_1h_pct || 0;
+                const change24hClass = change24h >= 0 ? 'change-positive' : 'change-negative';
+                const change1hClass = change1h >= 0 ? 'change-positive' : 'change-negative';
+                const change24hSign = change24h >= 0 ? '+' : '';
+                const change1hSign = change1h >= 0 ? '+' : '';
+                const osc = item.oscillation_pct !== null && item.oscillation_pct !== undefined ? item.oscillation_pct : 0;
+                const oscClass = osc >= 0 ? 'change-positive' : 'change-negative';
+                const oscSign = osc >= 0 ? '+' : '';
+
+                const signalClass = `signal-${item.signal.toLowerCase()}`;
+                const rsi = item.rsi;
+                let rsiClass = 'rsi-neutral';
+                let rsiText = rsi !== null ? rsi.toFixed(1) : 'N/D';
+                if (rsi !== null) {
+                    if (rsi < 30) rsiClass = 'rsi-oversold';
+                    else if (rsi > 70) rsiClass = 'rsi-overbought';
+                }
+
+                const volumeFormatted = formatVolume(item.quote_volume_24h || 0);
+
+                const reasonsHtml = (item.signal_reasons || []).map(r => `<li>${r}</li>`).join('');
+
+                return `
+                    <tr>
+                        <td>
+                            <a href="/coin/${item.base_symbol}" class="symbol-cell" style="text-decoration: none;">${item.symbol}</a>
+                        </td>
+                        <td><div class="price-cell">$${item.price.toLocaleString('pt-BR', {minimumFractionDigits: 6, maximumFractionDigits: 8})}</div></td>
+                        <td><div class="change ${change24hClass}">${change24hSign}${change24h.toFixed(2)}%</div></td>
+                        <td><div class="change ${change1hClass}">${change1hSign}${change1h.toFixed(2)}%</div></td>
+                        <td>
+                            <div class="osc-cell ${oscClass}">${oscSign}${osc.toFixed(2)}%</div>
+                        </td>
+                        <td><div class="volume-cell">${volumeFormatted}</div></td>
+                        <td><div class="rsi-cell ${rsiClass}">${rsiText}</div></td>
+                        <td>
+                            <div class="signal-badge ${signalClass}">
+                                ${item.signal}
+                                <span class="signal-strength">${item.strength !== '—' ? item.strength : ''}</span>
+                            </div>
+                        </td>
+                        <td>
+                            ${(function(){
+                                const stage = item.hype_stage || 'NEUTRO';
+                                const warning = item.hype_warning ? ' <span class="hype-warn" title="'+(item.hype_message||'')+'">⚠️ '+ (item.hype_warning ? 'tarde demais' : '') +'</span>' : '';
+                                const stageClass = (stage||'neutro').toString().toLowerCase().replace(/ç/g,'c').replace(/ã/g,'a').replace(/é/g,'e').replace(/ç/g,'c').replace(/\s+/g,'-');
+                                const trending = item.is_trending ? ' <span class="trending-badge" title="Em trending no CoinGecko'+(item.trending_name ? ' - '+item.trending_name : '')+'">#TRENDING'+(item.trending_rank ? ' (rank '+item.trending_rank+')' : '')+'</span>' : '';
+                                return `<span class="hype-badge hype-${stageClass}">${stage}</span>${trending}${warning}`;
+                            })()}
+                        </td>
+                        <td>
+                            <ul class="reasons">${reasonsHtml}</ul>
+                        </td>
+                        <td><div class="source-badge">${item.source}</div></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function formatVolume(num) {
+            if (num >= 1e9) return (num / 1e9).toFixed(2) + ' B';
+            if (num >= 1e6) return (num / 1e6).toFixed(2) + ' M';
+            if (num >= 1e3) return (num / 1e3).toFixed(2) + ' K';
+            return num.toFixed(2);
+        }
+
+        function showError(msg) {
+            const alert = document.getElementById('infoAlert');
+            alert.innerHTML = `<strong>❌ Erro:</strong> ${msg}`;
+            alert.style.background = 'rgba(239, 68, 68, 0.2)';
+            alert.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+            alert.style.color = '#fca5a5';
+        }
+
+        function toggleBackground() {
+            backgroundActive = !backgroundActive;
+            const btn = document.getElementById('bgBtn');
+            
+            if (backgroundActive) {
+                btn.innerHTML = '⏹️ Parar Automático';
+                btn.className = 'btn btn-primary';
+                fetch('/api/start-background');
+                updateInterval = setInterval(loadData, 60000);
+            } else {
+                btn.innerHTML = '▶️ Iniciar Automático';
+                btn.className = 'btn btn-secondary';
+                if (updateInterval) clearInterval(updateInterval);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            toggleBackground();
+        });
+
+        // ===== Modal Trending =====
+        const trendingModal = document.createElement('div');
+        trendingModal.className = 'modal-overlay';
+        trendingModal.id = 'trendingModal';
+        trendingModal.innerHTML = `
+            <div class="modal">
+                <div class="modal-header">
+                    <div class="modal-title">🔔 Moedas entrando em tendência</div>
+                    <button class="modal-close" onclick="closeTrendingModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div style="font-size:0.8rem;color:#94a3b8;margin-bottom:0.75rem;">
+                        Atualizado via CoinGecko Trending. Estas moedas estão no radar de hype agora.
+                    </div>
+                    <div id="trendingList" class="trending-list">
+                        <!-- carregado via JS -->
+                    </div>
+                </div>
+                <div style="padding:0.75rem 1.25rem; border-top:1px solid #334155; text-align:right;">
+                    <button class="btn btn-secondary" onclick="loadTrending()">🔄 Atualizar trending</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(trendingModal);
+
+        function openTrendingModal() {
+            document.getElementById('trendingModal').classList.add('open');
+            loadTrending();
+        }
+
+        function closeTrendingModal() {
+            document.getElementById('trendingModal').classList.remove('open');
+        }
+
+        // Fechar clicando fora do modal
+        document.getElementById('trendingModal').addEventListener('click', function(e) {
+            if (e.target === this) closeTrendingModal();
+        });
+
+        async function loadTrending() {
+            const list = document.getElementById('trendingList');
+            list.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:1rem;">Carregando...</div>';
+            try {
+                const res = await fetch('/api/trending');
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error || 'Erro');
+                renderTrending(data.coins || []);
+            } catch (err) {
+                list.innerHTML = '<div class="trending-empty">Erro ao carregar trending: ' + err.message + '</div>';
+            }
+        }
+
+        function renderTrending(coins) {
+            const list = document.getElementById('trendingList');
+            if (!coins || coins.length === 0) {
+                list.innerHTML = '<div class="trending-empty">Nenhuma moeda em trending no momento.</div>';
+                return;
+            }
+            list.innerHTML = coins.map(coin => {
+                const chg24h = coin.change_24h_pct || 0;
+                const chgClass = chg24h >= 0 ? 'change-positive' : 'change-negative';
+                const chgSign = chg24h >= 0 ? '+' : '';
+                const stage = coin.hype_stage || 'NEUTRO';
+                const stageClass = 'hype-' + String(stage).toLowerCase()
+                    .replace(/ç/g,'c').replace(/ã/g,'a').replace(/é/g,'e')
+                    .replace(/à/g,'a').replace(/â/g,'a').replace(/õ/g,'o')
+                    .replace(/\s+/g,'-');
+                return `
+                    <div class="trending-item">
+                        <div class="trending-info">
+                            <div class="sym">${coin.symbol} <span class="trending-chip">#TRENDING${coin.trending_rank ? ' rank '+coin.trending_rank : ''}</span></div>
+                            <div class="meta">${coin.trending_name || ''} · ${coin.source || 'CoinGecko Trending'}</div>
+                        </div>
+                        <div class="trending-data">
+                            <div class="change ${chgClass}">${chgSign}${chg24h.toFixed(2)}%</div>
+                            <div style="font-size:0.75rem;color:#94a3b8;margin-top:0.2rem;">
+                                Osc ${coin.oscillation_pct !== null ? coin.oscillation_pct.toFixed(2)+'%' : '—'}
+                                ${coin.distance_from_high_pct !== null ? ' · topo -'+Math.abs(coin.distance_from_high_pct).toFixed(2)+'%' : ''}
+                            </div>
+                            <span class="hype-chip ${stageClass}">${stage}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>

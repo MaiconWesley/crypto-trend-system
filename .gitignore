@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+parts/
+var/
+sdist/
+develop-eggs/
+.installed.cfg
+*.egg
+*.egg-info
+*.env
+.venv
+env/
+venv/
+ENV/
+
+# SQLite / banco de dados local
+*.db
+*.sqlite
+*.sqlite3
+crypto_trend.db
+
+# Cache
+cache/
+*.log
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Flask
+instance/
+.webassets-cache

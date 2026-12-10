@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ symbol }} - Detalhes - Crypto Trend System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #334155;
+        }
+        h1 { font-size: 1.75rem; font-weight: 700; background: linear-gradient(to right, #3b82f6, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .nav-btn {
+            padding: 0.6rem 1.2rem; border: none; border-radius: 0.5rem;
+            font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 0.9rem;
+            text-decoration: none; display: inline-block;
+        }
+        .nav-btn-primary { background: #3b82f6; color: white; }
+        .nav-btn-primary:hover { background: #2563eb; }
+        .nav-btn-secondary { background: #475569; color: white; margin-right: 0.5rem; }
+        .nav-btn-secondary:hover { background: #334155; }
+        .stats {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem; margin-bottom: 1.5rem;
+        }
+        .stat-card {
+            background: rgba(30, 41, 59, 0.6); border: 1px solid #334155;
+            border-radius: 0.75rem; padding: 1.25rem; text-align: center;
+        }
+        .stat-value { font-size: 1.75rem; font-weight: 700; }
+        .stat-label { color: #94a3b8; font-size: 0.85rem; margin-top: 0.4rem; }
+        .positive { color: #22c55e; }
+        .negative { color: #ef4444; }
+        .neutral { color: #3b82f6; }
+        .chart-card {
+            background: rgba(30, 41, 59, 0.4); border: 1px solid #334155;
+            border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1.5rem;
+            height: 400px;
+        }
+        .reasons-card {
+            background: rgba(30, 41, 59, 0.4); border: 1px solid #334155;
+            border-radius: 0.75rem; padding: 1.5rem;
+        }
+        .reasons-card h3 { margin-bottom: 1rem; color: #f1f5f9; }
+        .reasons-list { list-style: none; }
+        .reasons-list li {
+            padding: 0.5rem 0; border-bottom: 1px solid #334155;
+            font-size: 0.9rem; color: #cbd5e1;
+        }
+        .reasons-list li:last-child { border-bottom: none; }
+        .signal-badge {
+            display: inline-block; padding: 0.25rem 0.75rem;
+            border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.02em;
+        }
+        .signal-compra { background: rgba(34, 197, 94, 0.2); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); }
+        .signal-venda { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .signal-neutro { background: rgba(100, 116, 139, 0.2); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.3); }
+        .trending-badge {
+            display: inline-block; padding: 0.1rem 0.45rem; border-radius: 0.4rem;
+            font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.02em; border: 1px solid;
+            background: rgba(139, 92, 246, 0.2); color: #8b5cf6; border-color: rgba(139, 92, 246, 0.3);
+            margin-left: 0.3rem;
+        }
+        .footer {
+            margin-top: 2rem; text-align: center; color: #64748b;
+            font-size: 0.85rem; border-top: 1px solid #334155; padding-top: 1rem;
+        }
+        .price-cell { font-family: 'JetBrains Mono', monospace; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>{{ symbol }}</h1>
+            <div>
+                <a href="/" class="nav-btn nav-btn-secondary">← Voltar ao Scanner</a>
+                <a href="/portfolio" class="nav-btn nav-btn-primary">💼 Minha Carteira</a>
+            </div>
+        </header>
+
+        {% if coin %}
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value price-cell">$ {{ "%.8f"|format(coin.price) }}</div>
+                <div class="stat-label">Preço Atual</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value {% if (coin.change_24h_pct or 0) >= 0 %}positive{% else %}negative{% endif %}">
+                    {{ "%.2f"|format(coin.change_24h_pct or 0) }}%
+                </div>
+                <div class="stat-label">Variação 24h</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value {% if (coin.change_1h_pct or 0) >= 0 %}positive{% else %}negative{% endif %}">
+                    {{ "%.2f"|format(coin.change_1h_pct or 0) }}%
+                </div>
+                <div class="stat-label">Variação 1h</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value price-cell">{{ coin.rsi if coin.rsi is not none else 'N/D' }}</div>
+                <div class="stat-label">RSI</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value {% if (coin.oscillation_pct or 0) >= 8 %}negative{% else %}neutral{% endif %}">
+                    {{ "%.2f"|format(coin.oscillation_pct or 0) }}%
+                </div>
+                <div class="stat-label">Oscilação 24h (máx-mín)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value {% if (coin.distance_from_high_pct or 0) >= -5 %}negative{% else %}neutral{% endif %}">
+                    {{ "%.2f"|format(coin.distance_from_high_pct or 0) }}%
+                </div>
+                <div class="stat-label">Distância da máxima 24h</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value {% if coin.is_trending %}positive{% else %}neutral{% endif %}">
+                    {% if coin.is_trending %}SIM{% else %}NÃO{% endif %}
+                </div>
+                <div class="stat-label">Trending CoinGecko</div>
+            </div>
+        </div>
+
+        {% if coin.is_trending %}
+        <div class="alert">
+            <strong>🔥 Em trending no CoinGecko:</strong> {{ coin.trending_name or coin.symbol }}{% if coin.trending_rank %} (rank {{ coin.trending_rank }}){% endif %} - hype externo confirmado.
+        </div>
+        {% endif %}
+
+        {% if coin.hype_warning %}
+        <div class="alert" style="background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.3); color: #fca5a5;">
+            <strong>⚠️ Atenção ao hype:</strong> {{ coin.hype_message }}
+        </div>
+        {% elif coin.hype_stage and coin.hype_stage != 'NEUTRO' and coin.hype_stage != 'CORREÇÃO' %}
+        <div class="alert">
+            <strong>ℹ️ Estágio do hype:</strong> {{ coin.hype_message }}
+        </div>
+        {% endif %}
+
+        <div class="chart-card">
+            <h3 style="margin-bottom: 1rem; color: #f1f5f9;">Histórico de Preço</h3>
+            <canvas id="priceChart"></canvas>
+        </div>
+
+        <div class="reasons-card">
+            <h3>Sinal: 
+                <span class="signal-badge signal-{{ coin.signal.lower() }}">
+                    {{ coin.signal }} [{{ coin.strength }}]
+                </span>
+                {% if coin.hype_stage %}
+                <span class="hype-badge hype-{{ (coin.hype_stage|lower|replace(' ','-')|replace('ç','c')|replace('ã','a')|replace('é','e')) }}" style="margin-left: 0.5rem;">
+                    {{ coin.hype_stage }}
+                </span>
+                {% endif %}
+                {% if coin.is_trending %}
+                <span class="trending-badge" style="margin-left: 0.5rem;" title="Em trending no CoinGecko{{ coin.trending_name or '' }}">#TRENDING{% if coin.trending_rank %} (rank {{ coin.trending_rank }}){% endif %}</span>
+                {% endif %}
+            </h3>
+            <ul class="reasons-list">
+                {% for reason in coin.signal_reasons or ["Sem dados"] %}
+                <li>▹ {{ reason }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        {% else %}
+        <div style="text-align: center; padding: 3rem; color: #94a3b8;">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">⚠️</div>
+            <div>Dados não disponíveis para <strong>{{ symbol }}</strong></div>
+        </div>
+        {% endif %}
+
+        <div class="footer">
+            <p><strong>Crypto Trend System v3.0</strong> - Dados via Binance API. Para fins educacionais.</p>
+        </div>
+    </div>
+
+    <script>
+        const history = {{ history | tojson }};
+        const ctx = document.getElementById('priceChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: history.map(h => h.recorded_at),
+                datasets: [{
+                    label: 'Preço (USD)',
+                    data: history.map(h => h.price),
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    title: { display: false }
+                },
+                scales: {
+                    x: { display: false },
+                    y: {
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono' } }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

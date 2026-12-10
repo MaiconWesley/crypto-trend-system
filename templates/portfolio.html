@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Carteira - Crypto Trend System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #334155;
+        }
+        h1 { font-size: 1.75rem; font-weight: 700; background: linear-gradient(to right, #3b82f6, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .nav-btn {
+            padding: 0.6rem 1.2rem; border: none; border-radius: 0.5rem;
+            font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 0.9rem;
+        }
+        .nav-btn-primary { background: #3b82f6; color: white; }
+        .nav-btn-primary:hover { background: #2563eb; }
+        .nav-btn-secondary { background: #475569; color: white; margin-right: 0.5rem; }
+        .nav-btn-secondary:hover { background: #334155; }
+        .summary {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem; margin-bottom: 1.5rem;
+        }
+        .stat-card {
+            background: rgba(30, 41, 59, 0.6); border: 1px solid #334155;
+            border-radius: 0.75rem; padding: 1.25rem; text-align: center;
+        }
+        .stat-value { font-size: 1.75rem; font-weight: 700; }
+        .stat-label { color: #94a3b8; font-size: 0.85rem; margin-top: 0.4rem; }
+        .positive { color: #22c55e; }
+        .negative { color: #ef4444; }
+        .neutral { color: #3b82f6; }
+        .form-card {
+            background: rgba(30, 41, 59, 0.4); border: 1px solid #334155;
+            border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1.5rem;
+        }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; align-items: end; }
+        .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+        .form-group label { font-size: 0.8rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+        .form-control {
+            background: #0f172a; border: 1px solid #334155; color: #e2e8f0;
+            padding: 0.6rem; border-radius: 0.5rem; font-size: 0.9rem;
+        }
+        .table-container {
+            background: rgba(30, 41, 59, 0.4); border: 1px solid #334155;
+            border-radius: 0.75rem; overflow: hidden;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            background: #1e293b; color: #94a3b8; text-align: left;
+            padding: 0.875rem 1rem; font-size: 0.8rem; text-transform: uppercase;
+            border-bottom: 1px solid #334155;
+        }
+        td { padding: 0.875rem 1rem; border-bottom: 1px solid #334155; font-size: 0.875rem; }
+        tr:hover { background: rgba(59, 130, 246, 0.05); }
+        tr:last-child td { border-bottom: none; }
+        .symbol-cell { font-weight: 700; color: #f1f5f9; font-family: 'JetBrains Mono', monospace; }
+        .price-cell { font-family: 'JetBrains Mono', monospace; }
+        .pnl { font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+        .edit-form {
+            display: none; background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 0.5rem; padding: 1rem; margin-top: 0.5rem;
+        }
+        .edit-form.active { display: block; }
+        .edit-form .form-grid { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+        .footer {
+            margin-top: 2rem; text-align: center; color: #64748b;
+            font-size: 0.85rem; border-top: 1px solid #334155; padding-top: 1rem;
+        }
+        .empty { text-align: center; padding: 3rem; color: #94a3b8; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💼 Simulador de Carteira</h1>
+            <div>
+                <a href="/" class="nav-btn nav-btn-secondary">← Voltar ao Scanner</a>
+                <a href="/portfolio/export" class="nav-btn nav-btn-secondary">📥 Exportar CSV</a>
+                <button class="nav-btn nav-btn-primary" onclick="document.getElementById('addForm').scrollIntoView({behavior: 'smooth'})">+ Adicionar Cripto</button>
+            </div>
+        </header>
+
+        <div class="summary">
+            <div class="stat-card">
+                <div class="stat-value neutral">$ {{ total_invested }}</div>
+                <div class="stat-label">Total Investido</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value neutral">$ {{ total_current }}</div>
+                <div class="stat-label">Valor Atual</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value {% if total_pnl >= 0 %}positive{% else %}negative{% endif %}">
+                    $ {{ total_pnl }} ({{ total_pnl_pct }}%)
+                </div>
+                <div class="stat-label">Lucro/Prejuízo</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value neutral">{{ holdings|length }}</div>
+                <div class="stat-label">Ativos na Carteira</div>
+            </div>
+        </div>
+
+        <div class="form-card">
+            <h3 style="margin-bottom: 1rem; color: #f1f5f9;">Adicionar / Editar Ativo</h3>
+            <form method="POST" action="/portfolio/add" class="form-grid" id="addForm">
+                <div class="form-group">
+                    <label>Símbolo (ex: BTC)</label>
+                    <input type="text" name="symbol" class="form-control" placeholder="BTC" required>
+                </div>
+                <div class="form-group">
+                    <label>Nome (opcional)</label>
+                    <input type="text" name="name" class="form-control" placeholder="Bitcoin">
+                </div>
+                <div class="form-group">
+                    <label>Quantidade</label>
+                    <input type="number" name="amount" step="0.00000001" class="form-control" placeholder="0.001" required>
+                </div>
+                <div class="form-group">
+                    <label>Preço de Compra (USD)</label>
+                    <input type="number" name="buy_price" step="0.00000001" class="form-control" placeholder="50000" required>
+                </div>
+                <div class="form-group">
+                    <label>Data da Compra</label>
+                    <input type="date" name="buy_date" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Observações</label>
+                    <input type="text" name="notes" class="form-control" placeholder="Notas...">
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <button type="submit" class="nav-btn nav-btn-primary">Adicionar à Carteira</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Símbolo</th>
+                        <th>Nome</th>
+                        <th>Quantidade</th>
+                        <th>Preço Compra</th>
+                        <th>Preço Atual</th>
+                        <th>Investido</th>
+                        <th>Valor Atual</th>
+                        <th>P&L</th>
+                        <th>P&L %</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for h in holdings %}
+                    <tr>
+                        <td><div class="symbol-cell">{{ h.symbol }}</div></td>
+                        <td>{{ h.name or '-' }}</td>
+                        <td><div class="price-cell">{{ h.amount }}</div></td>
+                        <td><div class="price-cell">$ {{ "%.8f"|format(h.buy_price) }}</div></td>
+                        <td><div class="price-cell">$ {{ "%.8f"|format(h.current_price) }}</div></td>
+                        <td>$ {{ h.invested }}</td>
+                        <td>$ {{ h.current_value }}</td>
+                        <td class="pnl {% if h.pnl >= 0 %}positive{% else %}negative{% endif %}">
+                            $ {{ h.pnl }}
+                        </td>
+                        <td class="pnl {% if h.pnl_pct >= 0 %}positive{% else %}negative{% endif %}">
+                            {{ h.pnl_pct }}%
+                        </td>
+                        <td>
+                            <button class="nav-btn nav-btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="toggleEdit({{ h.id }})">Editar</button>
+                            <a href="/portfolio/delete/{{ h.id }}" class="nav-btn nav-btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; color: #ef4444;" onclick="return confirm('Excluir este ativo?')">Excluir</a>
+                            <div id="edit-{{ h.id }}" class="edit-form">
+                                <form method="POST" action="/portfolio/edit/{{ h.id }}" class="form-grid">
+                                    <div class="form-group">
+                                        <label>Quantidade</label>
+                                        <input type="number" name="amount" step="0.00000001" class="form-control" value="{{ h.amount }}" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Preço Compra (USD)</label>
+                                        <input type="number" name="buy_price" step="0.00000001" class="form-control" value="{{ h.buy_price }}" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Nome</label>
+                                        <input type="text" name="name" class="form-control" value="{{ h.name or '' }}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Observações</label>
+                                        <input type="text" name="notes" class="form-control" value="{{ h.notes or '' }}">
+                                    </div>
+                                    <div class="form-group" style="grid-column: 1 / -1;">
+                                        <button type="submit" class="nav-btn nav-btn-primary">Salvar</button>
+                                        <button type="button" class="nav-btn nav-btn-secondary" onclick="toggleEdit({{ h.id }})">Cancelar</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="10" class="empty">Nenhum ativo na carteira. Adicione seu primeiro ativo acima.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="footer">
+            <p><strong>Crypto Trend System v3.0</strong> - Simulador de carteira educacional. Não é recomendação de investimento.</p>
+            <p>Preços atualizados automaticamente via Binance API.</p>
+        </div>
+    </div>
+
+    <script>
+        function toggleEdit(id) {
+            const el = document.getElementById('edit-' + id);
+            el.classList.toggle('active');
+        }
+    </script>
+</body>
+</html>
